@@ -1,7 +1,9 @@
+mod debugger;
 mod language_servers;
 
 use zed_extension_api::{self as zed, Result, Worktree};
 
+use crate::debugger::Edb;
 use crate::language_servers::{ErlangLanguagePlatform, ErlangLs};
 
 struct ErlangExtension {
@@ -33,6 +35,48 @@ impl zed::Extension for ErlangExtension {
                 .language_server_command(language_server_id, worktree),
             language_server_id => Err(format!("unknown language server: {language_server_id}")),
         }
+    }
+
+    fn get_dap_binary(
+        &mut self,
+        adapter_name: String,
+        config: zed::DebugTaskDefinition,
+        user_provided_debug_adapter_path: Option<String>,
+        worktree: &Worktree,
+    ) -> Result<zed::DebugAdapterBinary> {
+        Edb::get_dap_binary(
+            &adapter_name,
+            config,
+            user_provided_debug_adapter_path,
+            worktree,
+        )
+    }
+
+    fn dap_request_kind(
+        &mut self,
+        adapter_name: String,
+        config: zed::serde_json::Value,
+    ) -> Result<zed::StartDebuggingRequestArgumentsRequest> {
+        Edb::dap_request_kind(&adapter_name, &config)
+    }
+
+    fn dap_config_to_scenario(&mut self, config: zed::DebugConfig) -> Result<zed::DebugScenario> {
+        Edb::dap_config_to_scenario(config)
+    }
+
+    fn dap_locator_create_scenario(
+        &mut self,
+        locator_name: String,
+        build_task: zed::TaskTemplate,
+        resolved_label: String,
+        debug_adapter_name: String,
+    ) -> Option<zed::DebugScenario> {
+        Edb::dap_locator_create_scenario(
+            &locator_name,
+            build_task,
+            resolved_label,
+            &debug_adapter_name,
+        )
     }
 }
 

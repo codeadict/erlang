@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Erlang EDB Debug Adapter Configuration",
+  "type": "object",
+  "required": ["request"],
+  "properties": {
+    "request": {
+      "type": "string",
+      "description": "Launch a new Erlang node under the debugger, or attach to a running node",
+      "enum": ["launch", "attach"],
+      "default": "launch"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["request"],
+        "properties": {
+          "request": {
+            "const": "launch"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runInTerminal": {
+            "type": "object",
+            "description": "Command that Zed runs in its terminal to start the Erlang node",
+            "required": ["args"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "Terminal kind; Zed always uses its integrated terminal",
+                "enum": ["integrated", "external"],
+                "default": "integrated"
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the terminal"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory of the Erlang node; defaults to the worktree root",
+                "default": "$ZED_WORKTREE_ROOT"
+              },
+              "args": {
+                "type": "array",
+                "description": "Command that starts the Erlang node, followed by its arguments",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "type": "object",
+                "description": "Environment variables for the Erlang node; null unsets a variable",
+                "additionalProperties": {
+                  "type": ["string", "null"]
+                },
+                "default": {}
+              },
+              "argsCanBeInterpretedByShell": {
+                "type": "boolean",
+                "description": "Zed does not support shell interpretation of `args`, so this must be false",
+                "const": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "run": {
+            "type": "object",
+            "description": "Command that EDB starts itself, without a terminal; requires Erlang/OTP 29 or newer",
+            "required": ["args"],
+            "properties": {
+              "cwd": {
+                "type": "string",
+                "description": "Working directory of the Erlang node; defaults to the worktree root",
+                "default": "$ZED_WORKTREE_ROOT"
+              },
+              "args": {
+                "type": "array",
+                "description": "Absolute path of the executable that starts the Erlang node, followed by its arguments; EDB does not search PATH",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "type": "object",
+                "description": "Environment variables for the Erlang node; null unsets a variable",
+                "additionalProperties": {
+                  "type": ["string", "null"]
+                },
+                "default": {}
+              }
+            },
+            "additionalProperties": false
+          },
+          "config": {
+            "type": "object",
+            "description": "EDB settings for the launched node",
+            "properties": {
+              "nameDomain": {
+                "type": "string",
+                "description": "Whether Erlang distribution uses short or long node names; defaults to shortnames",
+                "enum": ["shortnames", "longnames"],
+                "default": "shortnames"
+              },
+              "nodeInitCodeInEnvVar": {
+                "type": "string",
+                "description": "Environment variable that receives the code the node must evaluate to connect to EDB; reference it in the launch command, such as a `rebar3 shell --eval` argument. Without it, EDB injects the code through ERL_AFLAGS"
+              },
+              "stripSourcePrefix": {
+                "type": "string",
+                "description": "Prefix to strip from source paths recorded in BEAM files"
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "Seconds to wait for the launched node to connect, including any compilation before it starts",
+                "minimum": 0,
+                "default": 60
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "oneOf": [
+          {
+            "required": ["runInTerminal"]
+          },
+          {
+            "required": ["run"]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": ["request"],
+        "properties": {
+          "request": {
+            "const": "attach"
+          }
+        }
+      },
+      "then": {
+        "required": ["config"],
+        "properties": {
+          "config": {
+            "type": "object",
+            "description": "EDB settings for the running node",
+            "required": ["node"],
+            "properties": {
+              "node": {
+                "type": "string",
+                "description": "Name of an Erlang node started with the +D emulator flag, such as devel@localhost"
+              },
+              "cookie": {
+                "type": "string",
+                "description": "Distribution cookie of the node"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Directory used to resolve relative source paths; defaults to the worktree root",
+                "default": "$ZED_WORKTREE_ROOT"
+              },
+              "stripSourcePrefix": {
+                "type": "string",
+                "description": "Prefix to strip from source paths recorded in BEAM files"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}
